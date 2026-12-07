@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   MdAdd,
   MdArrowBack,
@@ -13,7 +13,8 @@ import {
   MdReply,
   MdWorkHistory,
 } from "react-icons/md";
-
+import "./Admin.css";
+import { Base_URL } from "./url.js";
 // TODO: Replace demo arrays with data fetched from your database / API
 const DEMO_PROJECTS = [
   {
@@ -60,387 +61,17 @@ const DEMO_MESSAGES = [
   },
 ];
 
-const STUDIO_CSS = `
-  html, body, #root {
-    width: 100%;
-    min-height: 100vh;
-    margin: 0;
-    padding: 0;
-    overflow-x: hidden;
-  }
-
-  .studio-root {
-    --bg-primary: #090d16;
-    --bg-surface: rgba(16, 23, 38, 0.84);
-    --bg-subtle: rgba(255, 255, 255, 0.06);
-    --bg-input: rgba(9, 13, 22, 0.78);
-    --text-primary: #f1f5f9;
-    --text-secondary: #cbd5e1;
-    --text-muted: #94a3b8;
-    --border-color: rgba(255, 255, 255, 0.11);
-    --border-strong: rgba(34, 211, 238, 0.48);
-    --accent-cyan: #22d3ee;
-    --accent-cyan-bright: #06b6d4;
-    --accent-indigo: #818cf8;
-    --accent-emerald: #34d399;
-    --shadow-card: 0 18px 40px -12px rgba(0, 0, 0, 0.65);
-
-    width: 100%;
-    min-height: 100vh;
-    max-width: 100%;
-    margin: 0;
-    padding: 1.5rem 1.75rem 3.5rem;
-    background-color: var(--bg-primary);
-    background-image:
-      radial-gradient(circle at 12% 8%, rgba(6, 182, 212, 0.15), transparent 42%),
-      radial-gradient(circle at 88% 18%, rgba(99, 102, 241, 0.15), transparent 42%),
-      linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
-    background-size: auto, auto, 48px 48px, 48px 48px;
-    color: var(--text-primary);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  }
-
-  @media (max-width: 640px) {
-    .studio-root {
-      padding: 1rem 0.9rem 2.75rem;
-    }
-  }
-
-  .studio-root * {
-    box-sizing: border-box;
-  }
-
-  .studio-mono {
-    font-family: 'JetBrains Mono', monospace;
-  }
-
-  .studio-container {
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-  }
-
-  .studio-topbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1.15rem 1.5rem;
-    border-radius: 22px;
-    background: var(--bg-surface);
-    backdrop-filter: blur(18px);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-card);
-    margin-bottom: 1.5rem;
-    width: 100%;
-  }
-
-  .studio-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-  }
-
-  .studio-icon-box {
-    width: 46px;
-    height: 46px;
-    border-radius: 15px;
-    background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(99, 102, 241, 0.25));
-    border: 1px solid rgba(34, 211, 238, 0.45);
-    color: var(--accent-cyan);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 0 24px rgba(6, 182, 212, 0.2);
-  }
-
-  .studio-title {
-    margin: 0;
-    font-size: clamp(1.3rem, 2.4vw, 1.7rem);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-  }
-
-  .studio-gradient {
-    background: linear-gradient(90deg, #22d3ee, #818cf8, #34d399);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .studio-sub {
-    margin: 0.2rem 0 0;
-    font-size: 0.76rem;
-    color: var(--text-muted);
-  }
-
-  .studio-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-
-  .studio-btn {
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
-    padding: 0.6rem 1rem;
-    font-family: inherit;
-    font-size: 0.84rem;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    cursor: pointer;
-    text-decoration: none;
-    transition: all 0.2s ease;
-  }
-
-  .studio-btn-ghost {
-    background: var(--bg-subtle);
-    color: var(--text-primary);
-  }
-
-  .studio-btn-ghost:hover,
-  .studio-btn-ghost.active {
-    border-color: var(--border-strong);
-    background: rgba(6, 182, 212, 0.14);
-    color: var(--accent-cyan);
-  }
-
-  .studio-btn-primary {
-    border: none;
-    background: linear-gradient(135deg, #06b6d4, #6366f1);
-    color: #ffffff;
-    box-shadow: 0 8px 22px rgba(6, 182, 212, 0.28);
-  }
-
-  .studio-btn-primary:hover {
-    filter: brightness(1.08);
-  }
-
-  .studio-pill {
-    padding: 0.12rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    background: rgba(6, 182, 212, 0.2);
-    color: var(--accent-cyan);
-  }
-
-  .studio-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1rem;
-    margin-bottom: 1.5rem;
-    width: 100%;
-  }
-
-  .studio-metric {
-    padding: 1.15rem 1.35rem;
-    border-radius: 18px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    transition: transform 0.22s ease, border-color 0.22s ease;
-  }
-
-  .studio-metric:hover {
-    transform: translateY(-3px);
-    border-color: var(--border-strong);
-  }
-
-  .studio-metric-num {
-    font-size: 1.65rem;
-    font-weight: 800;
-    line-height: 1.1;
-    color: var(--accent-cyan);
-  }
-
-  .studio-card {
-    padding: 1.55rem;
-    border-radius: 22px;
-    background: var(--bg-surface);
-    backdrop-filter: blur(16px);
-    border: 1px solid var(--border-color);
-    box-shadow: var(--shadow-card);
-    width: 100%;
-  }
-
-  .studio-card-head {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding-bottom: 0.85rem;
-    margin-bottom: 1.15rem;
-    border-bottom: 1px solid var(--border-color);
-  }
-
-  .studio-card-head h2 {
-    margin: 0;
-    font-size: 1.06rem;
-    font-weight: 700;
-  }
-
-  .studio-bento {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-    gap: 1.35rem;
-    align-items: start;
-    width: 100%;
-  }
-
-  .studio-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.95rem;
-  }
-
-  .studio-row-2 {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 0.85rem;
-  }
-
-  .studio-label {
-    display: block;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--text-secondary);
-    margin-bottom: 0.35rem;
-  }
-
-  .studio-input {
-    width: 100%;
-    padding: 0.7rem 0.9rem;
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-    background: var(--bg-input);
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 0.88rem;
-    outline: none;
-  }
-
-  .studio-input:focus {
-    border-color: var(--accent-cyan-bright);
-  }
-
-  .studio-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
-    margin-top: 1.15rem;
-  }
-
-  .studio-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.8rem 0.95rem;
-    border-radius: 14px;
-    background: var(--bg-subtle);
-    border: 1px solid transparent;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-  }
-
-  .studio-item:hover {
-    border-color: var(--border-strong);
-    transform: translateX(3px);
-  }
-
-  .studio-chip {
-    display: inline-block;
-    margin-left: 0.45rem;
-    padding: 0.14rem 0.5rem;
-    border-radius: 999px;
-    font-size: 0.7rem;
-    background: rgba(6, 182, 212, 0.14);
-    color: var(--accent-cyan);
-    border: 1px solid rgba(6, 182, 212, 0.28);
-  }
-
-  .studio-toast {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.8rem 1rem;
-    border-radius: 12px;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: var(--accent-emerald);
-    font-size: 0.85rem;
-    margin-bottom: 1.25rem;
-    width: 100%;
-  }
-
-  .studio-inbox {
-    display: grid;
-    grid-template-columns: minmax(310px, 420px) 1fr;
-    gap: 1.35rem;
-    align-items: start;
-    width: 100%;
-  }
-
-  @media (max-width: 860px) {
-    .studio-inbox {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .studio-thread {
-    padding: 1rem 1.15rem;
-    border-radius: 18px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-color);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    width: 100%;
-  }
-
-  .studio-thread:hover {
-    border-color: var(--border-strong);
-    transform: translateY(-2px);
-  }
-
-  .studio-thread.active {
-    border-color: var(--accent-cyan-bright);
-    box-shadow: 0 0 0 1px rgba(6, 182, 212, 0.35), var(--shadow-card);
-  }
-
-  .studio-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #22d3ee;
-    box-shadow: 0 0 10px #22d3ee;
-    flex-shrink: 0;
-  }
-
-  .studio-quote {
-    margin: 1.1rem 0 1.35rem;
-    padding: 1.2rem 1.3rem;
-    border-radius: 16px;
-    background: var(--bg-subtle);
-    border-left: 3px solid var(--accent-cyan-bright);
-    font-size: 0.94rem;
-    line-height: 1.7;
-  }
-`;
-
 export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
-  const [view, setView] = useState("dashboard"); // "dashboard" | "messages"
+  const [view, setView] = useState("dashboard");
+  const profileRef = useRef(null);
 
-  // TODO: Replace initial state with GET requests from your database
   const [projects, setProjects] = useState(DEMO_PROJECTS);
   const [milestones, setMilestones] = useState(DEMO_MILESTONES);
   const [profile, setProfile] = useState({
-    name: "Yasin Shalo",
-    role: "Full-Stack & AI Engineer",
-    bio: "Building scalable full-stack web and AI applications.",
+    Fname: "",
+    Prole: "",
+    Info: "",
+    email: "",
   });
 
   const [messages, setMessages] = useState(DEMO_MESSAGES);
@@ -464,7 +95,35 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
 
   const unreadCount = messages.filter((m) => !m.read).length;
   const activeMessage = messages.find((m) => m.id === selectedMsgId) || null;
-
+  const UpdateProfile = async (e) => {
+    e.preventDefault();
+    try {
+      const formData = new FormData(profileRef.current);
+      const response = await fetch(`${Base_URL}/AddTech.php`, {
+        method: "Post",
+        body: formData,
+      });
+      const data = await response.json();
+      console.log(data);
+      showNotice("Profile updated in demo state.");
+    } catch (err) {
+      console.log(err);
+    } finally {
+      console.log("Request completed");
+    }
+  };
+  const GetProfileInfo = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/GetProfileInfo.php`);
+      const data = await response.json();
+      console.log(data);
+      setProfile(data);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      console.log(profile);
+    }
+  };
   const showNotice = (text) => {
     setNotice(text);
     setTimeout(() => setNotice(""), 2500);
@@ -495,8 +154,11 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
-    // TODO: Send PUT /api/profile to your database
-    showNotice("Profile updated in demo state.");
+    try {
+      showNotice("Profile updated in demo state.");
+    } catch (er) {
+      console.log("Error Occurred!");
+    }
   };
 
   const markRead = (id, read) => {
@@ -512,11 +174,11 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
       setSelectedMsgId(remaining[0]?.id ?? null);
     }
   };
-
+  useEffect(() => {
+    GetProfileInfo();
+  }, []);
   return (
     <div className="studio-root">
-      <style>{STUDIO_CSS}</style>
-
       <div className="studio-container">
         {/* Top Header */}
         <header className="studio-topbar">
@@ -746,17 +408,22 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                   <h2>Profile Info</h2>
                 </div>
 
-                <form className="studio-form" onSubmit={handleSaveProfile}>
+                <form
+                  className="studio-form"
+                  onSubmit={UpdateProfile}
+                  ref={profileRef}
+                >
                   <div className="studio-row-2">
                     <div>
                       <label className="studio-label">Name</label>
                       <input
                         type="text"
                         className="studio-input"
-                        value={profile.name}
+                        value={profile.Fname}
                         onChange={(e) =>
-                          setProfile({ ...profile, name: e.target.value })
+                          setProfile({ ...profile, Fname: e.target.value })
                         }
+                        name="Name"
                       />
                     </div>
                     <div>
@@ -764,10 +431,23 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                       <input
                         type="text"
                         className="studio-input"
-                        value={profile.role}
+                        value={profile.Prole}
                         onChange={(e) =>
-                          setProfile({ ...profile, role: e.target.value })
+                          setProfile({ ...profile, Prole: e.target.value })
                         }
+                        name="Role"
+                      />
+                    </div>
+                    <div>
+                      <label className="studio-label">Email</label>
+                      <input
+                        type="text"
+                        className="studio-input"
+                        value={profile.email}
+                        onChange={(e) =>
+                          setProfile({ ...profile, email: e.target.value })
+                        }
+                        name="Email"
                       />
                     </div>
                   </div>
@@ -777,10 +457,11 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                     <textarea
                       rows="2"
                       className="studio-input"
-                      value={profile.bio}
+                      value={profile.Info}
                       onChange={(e) =>
-                        setProfile({ ...profile, bio: e.target.value })
+                        setProfile({ ...profile, Info: e.target.value })
                       }
+                      name="Bio"
                     />
                   </div>
 
@@ -1056,6 +737,12 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
           </div>
         )}
       </div>
+      <button
+        onClick={(e) => AddTech(e)}
+        style={{ position: "fixed", bottom: "20px", right: "20px" }}
+      >
+        Click
+      </button>
     </div>
   );
 }

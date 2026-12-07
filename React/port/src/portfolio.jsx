@@ -1455,7 +1455,7 @@ function Portfolio() {
     role: "Full-Stack & AI Engineer",
     availability: "Available for Full-Stack & AI Engineering Roles",
     bio: "I specialize in designing end-to-end software platforms—from high-concurrency Java & Spring Boot microservices and Python AI pipelines to responsive React & modern JavaScript interfaces packaged cleanly in Docker containers.",
-    email: "alex.mercer@devportfolio.io",
+    email: "yasin2ashalo@gmail.com",
     location: "Available Worldwide • Remote & On-Site",
     portraitUrl: "50082823-removebg-preview.png",
   });
