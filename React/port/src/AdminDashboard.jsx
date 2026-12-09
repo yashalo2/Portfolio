@@ -11,6 +11,7 @@ import {
   MdMarkEmailUnread,
   MdPerson,
   MdReply,
+  MdStackedBarChart,
   MdWorkHistory,
 } from "react-icons/md";
 import "./Admin.css";
@@ -64,9 +65,10 @@ const DEMO_MESSAGES = [
 export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
   const [view, setView] = useState("dashboard");
   const profileRef = useRef(null);
+  const mileStoneRef = useRef(null);
 
   const [projects, setProjects] = useState(DEMO_PROJECTS);
-  const [milestones, setMilestones] = useState(DEMO_MILESTONES);
+  const [milestones, setMilestones] = useState([]);
   const [profile, setProfile] = useState({
     Fname: "",
     Prole: "",
@@ -92,6 +94,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
   });
 
   const [notice, setNotice] = useState("");
+  const techStackRef = useRef(null);
 
   const unreadCount = messages.filter((m) => !m.read).length;
   const activeMessage = messages.find((m) => m.id === selectedMsgId) || null;
@@ -116,12 +119,50 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
     try {
       const response = await fetch(`${Base_URL}/GetProfileInfo.php`);
       const data = await response.json();
-      console.log(data);
       setProfile(data);
     } catch (err) {
       console.log(err);
+    }
+  };
+  const AddMileStone = async (e) => {
+    e.preventDefault();
+    try {
+      const formData = new FormData(mileStoneRef.current);
+      const response = await fetch(`${Base_URL}/AddMileStone.php`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      console.log(data);
+    } catch (err) {
+      console.log(err);
     } finally {
-      console.log(profile);
+      getMileStone();
+    }
+  };
+  const getMileStone = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/getMileStone.php`);
+      const data = await response.json();
+      setMilestones(data);
+    } catch (err) {
+      console.log(err);
+    } finally {
+      console.log(milestones);
+    }
+  };
+  const AddTech = async (e) => {
+    e.preventDefault();
+    try {
+      const formData = new FormData(techStackRef.current);
+      const response = await fetch(`${Base_URL}/AddTechStack.php`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      console.log(data);
+    } catch (err) {
+      console.log(err);
     }
   };
   const showNotice = (text) => {
@@ -176,6 +217,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
   };
   useEffect(() => {
     GetProfileInfo();
+    getMileStone();
   }, []);
   return (
     <div className="studio-root">
@@ -474,11 +516,15 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
 
               <div className="studio-card">
                 <div className="studio-card-head">
-                  <MdWorkHistory size={21} color="#818cf8" />
-                  <h2>Add Milestone</h2>
+                  <MdStackedBarChart size={21} color="#818cf8" />
+                  <h2>Add TechStack</h2>
                 </div>
 
-                <form className="studio-form" onSubmit={handleAddMilestone}>
+                <form
+                  className="studio-form"
+                  onSubmit={AddMileStone}
+                  ref={mileStoneRef}
+                >
                   <div className="studio-row-2">
                     <div>
                       <label className="studio-label">Role / Title</label>
@@ -487,13 +533,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                         required
                         className="studio-input"
                         placeholder="Software Engineer"
-                        value={newMilestone.role}
-                        onChange={(e) =>
-                          setNewMilestone({
-                            ...newMilestone,
-                            role: e.target.value,
-                          })
-                        }
+                        name="title"
                       />
                     </div>
                     <div>
@@ -503,13 +543,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                         required
                         className="studio-input"
                         placeholder="2025 — Present"
-                        value={newMilestone.period}
-                        onChange={(e) =>
-                          setNewMilestone({
-                            ...newMilestone,
-                            period: e.target.value,
-                          })
-                        }
+                        name="period"
                       />
                     </div>
                   </div>
@@ -521,13 +555,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                       required
                       className="studio-input"
                       placeholder="Key highlight..."
-                      value={newMilestone.detail}
-                      onChange={(e) =>
-                        setNewMilestone({
-                          ...newMilestone,
-                          detail: e.target.value,
-                        })
-                      }
+                      name="summary"
                     />
                   </div>
 
@@ -538,34 +566,120 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                 </form>
 
                 <div className="studio-list">
-                  {milestones.map((m) => (
-                    <div key={m.id} className="studio-item">
-                      <div>
-                        <strong style={{ fontSize: "0.88rem" }}>
-                          {m.role}
-                        </strong>
-                        <span className="studio-chip studio-mono">
-                          {m.period}
-                        </span>
-                        <div
-                          style={{
-                            fontSize: "0.8rem",
-                            color: "var(--text-secondary)",
-                            marginTop: "0.2rem",
-                          }}
-                        >
-                          {m.detail}
+                  {milestones.length > 0 ? (
+                    <>
+                      {milestones.map((m) => (
+                        <div key={m.id} className="studio-item">
+                          <div>
+                            <strong style={{ fontSize: "0.88rem" }}>
+                              {m.title}
+                            </strong>
+                            <span className="studio-chip studio-mono">
+                              {m.period}
+                            </span>
+                            <div
+                              style={{
+                                fontSize: "0.8rem",
+                                color: "var(--text-secondary)",
+                                marginTop: "0.2rem",
+                              }}
+                            >
+                              {m.summery}
+                            </div>
+                          </div>
                         </div>
-                      </div>
+                      ))}
+                    </>
+                  ) : (
+                    <div>Hello World</div>
+                  )}
+                </div>
+              </div>
+              <div className="studio-card">
+                <div className="studio-card-head">
+                  <MdWorkHistory size={21} color="#818cf8" />
+                  <h2>Add Milestone</h2>
+                </div>
+
+                <form
+                  className="studio-form"
+                  onSubmit={AddMileStone}
+                  ref={mileStoneRef}
+                >
+                  <div className="studio-row-2">
+                    <div>
+                      <label className="studio-label">Role / Title</label>
+                      <input
+                        type="text"
+                        required
+                        className="studio-input"
+                        placeholder="Software Engineer"
+                        name="title"
+                      />
                     </div>
-                  ))}
+                    <div>
+                      <label className="studio-label">Period</label>
+                      <input
+                        type="text"
+                        required
+                        className="studio-input"
+                        placeholder="2025 — Present"
+                        name="period"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="studio-label">Summary</label>
+                    <input
+                      type="text"
+                      required
+                      className="studio-input"
+                      placeholder="Key highlight..."
+                      name="summary"
+                    />
+                  </div>
+
+                  <button type="submit" className="studio-btn studio-btn-ghost">
+                    <MdAdd size={18} />
+                    <span>Add Milestone</span>
+                  </button>
+                </form>
+
+                <div className="studio-list">
+                  {milestones.length > 0 ? (
+                    <>
+                      {milestones.map((m) => (
+                        <div key={m.id} className="studio-item">
+                          <div>
+                            <strong style={{ fontSize: "0.88rem" }}>
+                              {m.title}
+                            </strong>
+                            <span className="studio-chip studio-mono">
+                              {m.period}
+                            </span>
+                            <div
+                              style={{
+                                fontSize: "0.8rem",
+                                color: "var(--text-secondary)",
+                                marginTop: "0.2rem",
+                              }}
+                            >
+                              {m.summery}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </>
+                  ) : (
+                    <div>Hello World</div>
+                  )}
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* MESSAGES VIEW */}
         {view === "messages" && (
           <div className="studio-inbox">
             <div
