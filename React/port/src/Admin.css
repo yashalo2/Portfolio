@@ -392,3 +392,23 @@ body,
   font-size: 0.94rem;
   line-height: 1.7;
 }
+.inView {
+  position: fixed;
+  top: 0px;
+  left: 0px;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  align-content: center;
+  justify-items: center;
+}
+.inView .inViewProject {
+  width: 80%;
+  height: 80%;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-primary);
+  box-shadow: 0 0 10px #22d3ee;
+}

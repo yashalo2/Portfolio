@@ -19,13 +19,13 @@ import {
   Send,
   Server,
   ShieldCheck,
-  Sliders,
   Sun,
   X,
   Zap,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 import ReactIcon from "./assets/atom.png";
 import css from "./assets/css-3.png";
 import developer from "./assets/developer.png";
@@ -36,7 +36,6 @@ import node from "./assets/node.png";
 import program from "./assets/program.png";
 import python from "./assets/python.png";
 import springBoot from "./assets/springBoot.png";
-
 import "./portfolio.css";
 import { Base_URL } from "./url.js";
 const TECH_STACK_DATA = [
@@ -239,8 +238,8 @@ const TECH_STACK_DATA = [
 ];
 
 function Portfolio() {
-  // Theme state (Dark / Light mode)
   const [darkMode, setDarkMode] = useState(true);
+  const navigate = useNavigate();
 
   // Selected tech stack for halo & spotlight
   const [selectedTechId, setSelectedTechId] = useState("python");
@@ -307,6 +306,15 @@ function Portfolio() {
       } else {
         toast.error("Failed to submit message. Please try again.");
       }
+    } catch (err) {
+      console.log(err);
+    }
+  };
+  const GetProject = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/getProjectWithImage.php`);
+      const data = await response.json();
+      console.log(data);
     } catch (err) {
       console.log(err);
     }
@@ -444,15 +452,6 @@ function Portfolio() {
               <span className="btn-label-desktop">
                 {darkMode ? "Light Mode" : "Dark Mode"}
               </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsCustomizeOpen(true)}
-              className="btn btn-ghost"
-            >
-              <Sliders size={15} color="#06b6d4" />
-              <span className="btn-label-desktop">Customize</span>
             </button>
 
             <a href="#contact" className="btn btn-primary">
@@ -773,7 +772,7 @@ function Portfolio() {
               >
                 <button
                   type="button"
-                  onClick={() => setActiveProjectFilter("all")}
+                  onClick={() => navigate("/projects")}
                   className={`btn ${activeProjectFilter === "all" ? "btn-primary" : "btn-ghost"}`}
                 >
                   All Projects (9)
@@ -1540,171 +1539,23 @@ function Portfolio() {
           </div>
         </div>
       )}
-
-      {/* CUSTOMIZE PROFILE MODAL */}
-      {isCustomizeOpen && (
-        <div
-          className="modal-backdrop"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setIsCustomizeOpen(false);
-          }}
-        >
-          <div className="modal-panel" style={{ maxWidth: "500px" }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "1.15rem",
-              }}
-            >
-              <div>
-                <h3 style={{ fontSize: "1.2rem", fontWeight: 800 }}>
-                  Customize Your Portfolio
-                </h3>
-                <p
-                  style={{
-                    fontSize: "0.78rem",
-                    color: "var(--text-muted)",
-                    marginTop: "0.2rem",
-                  }}
-                >
-                  Update your name, role, portrait photo, bio, and contact
-                  details live.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsCustomizeOpen(false)}
-                className="btn btn-ghost"
-                style={{ padding: "0.45rem" }}
-              >
-                <X size={17} />
-              </button>
-            </div>
-
-            <form
-              className="form-stack"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setIsCustomizeOpen(false);
-              }}
-            >
-              <div>
-                <label className="form-label">Update Portrait Photo</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="form-control"
-                  onChange={(e) => {
-                    const file = e.target.files[0];
-                    if (file) {
-                      setProfile({
-                        ...profile,
-                        portraitUrl: URL.createObjectURL(file),
-                      });
-                    }
-                  }}
-                />
-              </div>
-
-              <div className="form-row-2">
-                <div>
-                  <label className="form-label">Your Full Name</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={profile.name}
-                    onChange={(e) =>
-                      setProfile({ ...profile, name: e.target.value })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Professional Role</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={profile.role}
-                    onChange={(e) =>
-                      setProfile({ ...profile, role: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="form-label">Availability Badge</label>
-                <input
-                  type="text"
-                  className="form-control"
-                  value={profile.availability}
-                  onChange={(e) =>
-                    setProfile({ ...profile, availability: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="form-label">About / Bio Summary</label>
-                <textarea
-                  rows="3"
-                  className="form-control"
-                  value={profile.bio}
-                  onChange={(e) =>
-                    setProfile({ ...profile, bio: e.target.value })
-                  }
-                />
-              </div>
-
-              <div className="form-row-2">
-                <div>
-                  <label className="form-label">Contact Email</label>
-                  <input
-                    type="email"
-                    className="form-control"
-                    value={profile.email}
-                    onChange={(e) =>
-                      setProfile({ ...profile, email: e.target.value })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="form-label">Location</label>
-                  <input
-                    type="text"
-                    className="form-control"
-                    value={profile.location}
-                    onChange={(e) =>
-                      setProfile({ ...profile, location: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "0.6rem",
-                  paddingTop: "0.5rem",
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setIsCustomizeOpen(false)}
-                  className="btn btn-ghost"
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn-primary">
-                  Apply Changes
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <button
+        style={{
+          backgroundColor: "var(--accent-emerald)",
+          color: "white",
+          border: "none",
+          padding: "0.5rem 1rem",
+          borderRadius: "0.25rem",
+          position: "fixed",
+          bottom: "1rem",
+          right: "1rem",
+          cursor: "pointer",
+          zIndex: 1000,
+        }}
+        onClick={() => GetProject()}
+      >
+        Click Me
+      </button>
     </div>
   );
 }

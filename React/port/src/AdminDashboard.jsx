@@ -14,9 +14,9 @@ import {
   MdStackedBarChart,
   MdWorkHistory,
 } from "react-icons/md";
+import { useNavigate } from "react-router-dom";
 import "./Admin.css";
 import { Base_URL } from "./url.js";
-// TODO: Replace demo arrays with data fetched from your database / API
 const DEMO_PROJECTS = [
   {
     id: 1,
@@ -66,8 +66,10 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
   const [view, setView] = useState("dashboard");
   const profileRef = useRef(null);
   const mileStoneRef = useRef(null);
+  const projectRef = useRef(null);
+  const navigate = useNavigate();
 
-  const [projects, setProjects] = useState(DEMO_PROJECTS);
+  const [projects, setProjects] = useState([]);
   const [milestones, setMilestones] = useState([]);
   const [profile, setProfile] = useState({
     Fname: "",
@@ -92,6 +94,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
     period: "",
     detail: "",
   });
+  const [techStack, SetTechStack] = useState([]);
 
   const [notice, setNotice] = useState("");
   const techStackRef = useRef(null);
@@ -151,7 +154,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
       console.log(milestones);
     }
   };
-  const AddTech = async (e) => {
+  const AddTechStack = async (e) => {
     e.preventDefault();
     try {
       const formData = new FormData(techStackRef.current);
@@ -161,6 +164,39 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
       });
       const data = await response.json();
       console.log(data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+  const GetTechStack = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/GetTechStack.php`);
+      const data = await response.json();
+      SetTechStack(data);
+      console.log(data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+  const AddProject = async (e) => {
+    try {
+      e.preventDefault();
+      const formData = new FormData(projectRef.current);
+      const response = await fetch(`${Base_URL}/AddProject.php`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await response.json();
+      console.log(data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+  const GetProject = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/GetProject.php`);
+      const data = await response.json();
+      setProjects(data);
     } catch (err) {
       console.log(err);
     }
@@ -218,6 +254,8 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
   useEffect(() => {
     GetProfileInfo();
     getMileStone();
+    GetTechStack();
+    GetProject();
   }, []);
   return (
     <div className="studio-root">
@@ -255,6 +293,13 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
           <div className="studio-actions">
             <button
               type="button"
+              onClick={() => navigate("/")}
+              className="studio-btn studio-btn-ghost "
+            >
+              <MdPerson size={18} />
+            </button>
+            <button
+              type="button"
               onClick={() => setView("dashboard")}
               className={`studio-btn studio-btn-ghost ${
                 view === "dashboard" ? "active" : ""
@@ -263,7 +308,6 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
               <MdDashboard size={18} />
               <span>Dashboard</span>
             </button>
-
             <button
               type="button"
               onClick={() => setView("messages")}
@@ -344,7 +388,6 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
           </div>
         )}
 
-        {/* DASHBOARD VIEW */}
         {view === "dashboard" && (
           <div className="studio-bento">
             <div className="studio-card">
@@ -353,7 +396,11 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                 <h2>Add Portfolio Project</h2>
               </div>
 
-              <form className="studio-form" onSubmit={handleAddProject}>
+              <form
+                className="studio-form"
+                onSubmit={AddProject}
+                ref={projectRef}
+              >
                 <div>
                   <label className="studio-label">Project Title</label>
                   <input
@@ -361,25 +408,26 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                     required
                     className="studio-input"
                     placeholder="e.g., Letef Freight Platform"
-                    value={newProject.title}
-                    onChange={(e) =>
-                      setNewProject({ ...newProject, title: e.target.value })
-                    }
+                    name="title"
                   />
                 </div>
 
                 <div>
                   <label className="studio-label">Tech Stack</label>
-                  <input
-                    type="text"
-                    required
-                    className="studio-input"
-                    placeholder="e.g., React, Spring Boot"
-                    value={newProject.tech}
-                    onChange={(e) =>
-                      setNewProject({ ...newProject, tech: e.target.value })
-                    }
-                  />
+                  <select name="tech" className="studio-input">
+                    <option value="">Select TechStack</option>
+                    {techStack.length > 0 ? (
+                      <>
+                        {techStack.map((m, index) => (
+                          <option key={index} value={m.id}>
+                            {m.techName}
+                          </option>
+                        ))}
+                      </>
+                    ) : (
+                      <option value="">No Tech Stack Found!</option>
+                    )}
+                  </select>
                 </div>
 
                 <div>
@@ -389,13 +437,18 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                     required
                     className="studio-input"
                     placeholder="Short project description..."
-                    value={newProject.summary}
-                    onChange={(e) =>
-                      setNewProject({ ...newProject, summary: e.target.value })
-                    }
+                    name="summery"
                   />
                 </div>
-
+                <div>
+                  <label className="studio-label">Project Image</label>
+                  <input
+                    type="file"
+                    required
+                    className="studio-input"
+                    name="image"
+                  />
+                </div>
                 <button type="submit" className="studio-btn studio-btn-primary">
                   <MdAdd size={19} />
                   <span>Add Project</span>
@@ -410,7 +463,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                         {proj.title}
                       </strong>
                       <span className="studio-chip studio-mono">
-                        {proj.tech}
+                        {proj.techName}
                       </span>
                       <div
                         style={{
@@ -419,7 +472,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                           marginTop: "0.2rem",
                         }}
                       >
-                        {proj.summary}
+                        {proj.summery}
                       </div>
                     </div>
 
@@ -522,60 +575,97 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
 
                 <form
                   className="studio-form"
-                  onSubmit={AddMileStone}
-                  ref={mileStoneRef}
+                  onSubmit={AddTechStack}
+                  ref={techStackRef}
                 >
                   <div className="studio-row-2">
                     <div>
-                      <label className="studio-label">Role / Title</label>
+                      <label className="studio-label">Tech Name</label>
                       <input
                         type="text"
                         required
                         className="studio-input"
-                        placeholder="Software Engineer"
-                        name="title"
+                        name="techName"
                       />
                     </div>
                     <div>
-                      <label className="studio-label">Period</label>
+                      <label className="studio-label">category</label>
                       <input
                         type="text"
                         required
                         className="studio-input"
-                        placeholder="2025 — Present"
-                        name="period"
+                        name="category"
+                      />
+                    </div>
+                    <div>
+                      <label className="studio-label">Tech Level</label>
+                      <input
+                        type="number"
+                        required
+                        className="studio-input"
+                        name="techLevel"
+                      />
+                    </div>
+                    <div>
+                      <label className="studio-label">Icon</label>
+                      <input
+                        type="file"
+                        required
+                        className="studio-input"
+                        name="icon"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="studio-label">Summary</label>
+                    <label className="studio-label">Description</label>
                     <input
-                      type="text"
+                      type="textarea"
                       required
                       className="studio-input"
                       placeholder="Key highlight..."
-                      name="summary"
+                      name="descriptions"
                     />
                   </div>
 
                   <button type="submit" className="studio-btn studio-btn-ghost">
                     <MdAdd size={18} />
-                    <span>Add Milestone</span>
+                    <span>Add TechStack</span>
                   </button>
                 </form>
 
                 <div className="studio-list">
-                  {milestones.length > 0 ? (
+                  {techStack.length > 0 ? (
                     <>
-                      {milestones.map((m) => (
+                      {techStack.map((m) => (
                         <div key={m.id} className="studio-item">
                           <div>
-                            <strong style={{ fontSize: "0.88rem" }}>
-                              {m.title}
+                            <img
+                              src={`${Base_URL}/${m.icon}`}
+                              style={{
+                                width: "40px",
+                                height: "40px",
+                                backgroundColor: "#f1f5f9",
+                                borderRadius: "10px",
+                                padding: "0.3rem",
+                                margin: "0px",
+                              }}
+                            />
+
+                            <strong
+                              style={{
+                                fontSize: "0.88rem",
+                                marginBottom: "0.5em",
+                                padding: "0.5em",
+                              }}
+                            >
+                              {m.techName}
                             </strong>
                             <span className="studio-chip studio-mono">
-                              {m.period}
+                              {m.catagory}
+                            </span>
+                            <span className="studio-chip studio-mono">
+                              {m.techLevel} %
                             </span>
                             <div
                               style={{
@@ -584,14 +674,14 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                                 marginTop: "0.2rem",
                               }}
                             >
-                              {m.summery}
+                              {m.descriptions}
                             </div>
                           </div>
                         </div>
                       ))}
                     </>
                   ) : (
-                    <div>Hello World</div>
+                    <div>No Tech Stack Found!</div>
                   )}
                 </div>
               </div>
@@ -851,12 +941,9 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
           </div>
         )}
       </div>
-      <button
-        onClick={(e) => AddTech(e)}
-        style={{ position: "fixed", bottom: "20px", right: "20px" }}
-      >
-        Click
-      </button>
+      {/* <div className="inView">
+        <div className="inViewProject"></div>
+      </div> */}
     </div>
   );
 }
