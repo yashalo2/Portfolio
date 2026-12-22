@@ -17,29 +17,6 @@ import {
 import { useNavigate } from "react-router-dom";
 import "./Admin.css";
 import { Base_URL } from "./url.js";
-const DEMO_PROJECTS = [
-  {
-    id: 1,
-    title: "SentinelAI Fraud Engine",
-    tech: "Python",
-    summary: "Real-time anomaly detection API.",
-  },
-  {
-    id: 2,
-    title: "NexusCore Ledger",
-    tech: "Spring Boot",
-    summary: "Double-entry payment service.",
-  },
-];
-
-const DEMO_MILESTONES = [
-  {
-    id: 1,
-    role: "Full-Stack & AI Engineer",
-    period: "2024 — Present",
-    detail: "Building web apps, APIs, and ML pipelines.",
-  },
-];
 
 const DEMO_MESSAGES = [
   {
@@ -77,6 +54,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
     Info: "",
     email: "",
   });
+  const [numberOfTags, setNumberOfTags] = useState(0);
 
   const [messages, setMessages] = useState(DEMO_MESSAGES);
   const [selectedMsgId, setSelectedMsgId] = useState(
@@ -98,7 +76,16 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
 
   const [notice, setNotice] = useState("");
   const techStackRef = useRef(null);
-
+  const GetMessage = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/GetMessage.php`);
+      const data = await response.json();
+      console.log(data);
+      setMessages(data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
   const unreadCount = messages.filter((m) => !m.read).length;
   const activeMessage = messages.find((m) => m.id === selectedMsgId) || null;
   const UpdateProfile = async (e) => {
@@ -256,6 +243,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
     getMileStone();
     GetTechStack();
     GetProject();
+    GetMessage();
   }, []);
   return (
     <div className="studio-root">
@@ -449,6 +437,60 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                     name="image"
                   />
                 </div>
+                <div>
+                  <label className="studio-label">Number of Tags</label>
+                  <input
+                    type="number"
+                    required
+                    className="studio-input"
+                    name="numberOfTags"
+                    onChange={(e) => setNumberOfTags(e.target.value)}
+                  />
+                </div>
+                {Array.from({ length: numberOfTags }, (_, index) => (
+                  <div key={index}>
+                    <label className="studio-label">Tag {index + 1}</label>
+                    <input
+                      type="text"
+                      required
+                      className="studio-input"
+                      placeholder={`Tag ${index + 1}`}
+                      name={`tag${index + 1}`}
+                    />
+                  </div>
+                ))}
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "row",
+                    gap: "0.5rem",
+                    textAlign: "center",
+                    justifyContent: "space-around",
+                  }}
+                >
+                  <div>
+                    <label className="studio-label">Post Project</label>
+                    <input
+                      type="radio"
+                      required
+                      className="studio-input"
+                      name="postProject"
+                      value="yes"
+                    />
+                  </div>
+                  <div>
+                    <label className="studio-label">Don't Post Project</label>
+                    <input
+                      type="radio"
+                      required
+                      className="studio-input"
+                      name="postProject"
+                      value="no"
+                      defaultChecked
+                    />
+                  </div>
+                </div>
+
                 <button type="submit" className="studio-btn studio-btn-primary">
                   <MdAdd size={19} />
                   <span>Add Project</span>
@@ -784,7 +826,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                   key={msg.id}
                   onClick={() => {
                     setSelectedMsgId(msg.id);
-                    if (!msg.read) markRead(msg.id, true);
+                    if (!msg.readed) markRead(msg.id, true);
                   }}
                   className={`studio-thread ${
                     selectedMsgId === msg.id ? "active" : ""
@@ -806,14 +848,14 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                         gap: "0.45rem",
                       }}
                     >
-                      {!msg.read && <span className="studio-dot" />}
+                      {!msg.readed && <span className="studio-dot" />}
                       <span
                         style={{
-                          fontWeight: msg.read ? 500 : 800,
+                          fontWeight: msg.readed ? 500 : 800,
                           fontSize: "0.92rem",
                         }}
                       >
-                        {msg.sender}
+                        {msg.Fname}
                       </span>
                     </div>
                     <span
@@ -823,7 +865,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                         color: "var(--text-muted)",
                       }}
                     >
-                      {msg.date}
+                      {msg.sentOn}
                     </span>
                   </div>
 
@@ -835,7 +877,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                       marginBottom: "0.3rem",
                     }}
                   >
-                    {msg.subject}
+                    {msg.Fname}
                   </div>
 
                   <p
@@ -845,7 +887,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                       color: "var(--text-secondary)",
                     }}
                   >
-                    {msg.body}
+                    {msg.detail}
                   </p>
                 </div>
               ))}
@@ -869,7 +911,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                         className="studio-chip studio-mono"
                         style={{ marginLeft: 0 }}
                       >
-                        {activeMessage.date}
+                        {activeMessage.sentOn}
                       </span>
                       <h2
                         style={{
@@ -878,7 +920,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                           fontWeight: 800,
                         }}
                       >
-                        {activeMessage.subject}
+                        {activeMessage.Fname}
                       </h2>
                       <div
                         className="studio-mono"
@@ -887,7 +929,7 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                           color: "var(--text-muted)",
                         }}
                       >
-                        {activeMessage.sender} &lt;{activeMessage.email}&gt;
+                        {activeMessage.Fname} &lt;{activeMessage.email}&gt;
                       </div>
                     </div>
 
@@ -895,13 +937,15 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                       <button
                         type="button"
                         onClick={() =>
-                          markRead(activeMessage.id, !activeMessage.read)
+                          markRead(activeMessage.id, !activeMessage.readed)
                         }
                         className="studio-btn studio-btn-ghost"
                         style={{ padding: "0.48rem" }}
-                        title={activeMessage.read ? "Mark unread" : "Mark read"}
+                        title={
+                          activeMessage.readed ? "Mark unread" : "Mark read"
+                        }
                       >
-                        {activeMessage.read ? (
+                        {activeMessage.readed ? (
                           <MdMarkEmailUnread size={18} color="#22d3ee" />
                         ) : (
                           <MdDrafts size={18} color="#818cf8" />
@@ -920,11 +964,11 @@ export default function PortfolioStudioAndInbox({ onBackToPortfolio }) {
                     </div>
                   </div>
 
-                  <div className="studio-quote">{activeMessage.body}</div>
+                  <div className="studio-quote">{activeMessage.detail}</div>
 
                   <a
                     href={`mailto:${activeMessage.email}?subject=Re: ${encodeURIComponent(
-                      activeMessage.subject,
+                      activeMessage.Fname,
                     )}`}
                     className="studio-btn studio-btn-primary"
                   >

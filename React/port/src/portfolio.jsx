@@ -1,17 +1,16 @@
 import {
   ArrowUpRight,
   CheckCircle2,
-  ChevronRight,
+  Code2,
   Copy,
   Cpu,
   Expand,
+  ExternalLink,
   Globe,
   Layers,
   Mail,
   MailDot,
-  MailDotIcon,
   MapPin,
-  Moon,
   MoveDiagonalIcon,
   MoveDownRightIcon,
   Pause,
@@ -19,7 +18,6 @@ import {
   Send,
   Server,
   ShieldCheck,
-  Sun,
   X,
   Zap,
 } from "lucide-react";
@@ -32,6 +30,7 @@ import developer from "./assets/developer.png";
 import docker from "./assets/docker.png";
 import html from "./assets/html-5-logo.png";
 import script from "./assets/java.png";
+import logo from "./assets/logo.png";
 import node from "./assets/node.png";
 import program from "./assets/program.png";
 import python from "./assets/python.png";
@@ -236,17 +235,44 @@ const TECH_STACK_DATA = [
     },
   },
 ];
+const groupProjectsById = (rows) => {
+  const map = new Map();
 
+  for (const row of rows) {
+    const id = row.id;
+    let project = map.get(id);
+
+    if (!project) {
+      project = {
+        id: row.id,
+        title: row.title,
+        summery: row.summery,
+        techName: row.techName,
+        icon: row.icon,
+        image: row.metrics,
+        category: row.category ?? row.catagory ?? "",
+        metrics: row.metrics ?? "",
+        tags: [],
+      };
+      map.set(id, project);
+    }
+
+    if (row.tag && !project.tags.includes(row.tag)) {
+      project.tags.push(row.tag);
+    }
+  }
+
+  return Array.from(map.values());
+};
 function Portfolio() {
   const [darkMode, setDarkMode] = useState(true);
   const navigate = useNavigate();
+  const [techStack, setTechStack] = useState([]);
+  const [projects, setProjects] = useState([]);
 
-  // Selected tech stack for halo & spotlight
   const [selectedTechId, setSelectedTechId] = useState("python");
   const selectedTech =
-    TECH_STACK_DATA.find((t) => t.id === selectedTechId) || TECH_STACK_DATA[0];
-
-  // Orbit animation state
+    techStack.find((t) => t.id === selectedTechId) || techStack[0];
   const [isOrbitRunning, setIsOrbitRunning] = useState(true);
   const [isOrbitHovered, setIsOrbitHovered] = useState(false);
   const [orbitAngleOffset, setOrbitAngleOffset] = useState(0);
@@ -254,13 +280,11 @@ function Portfolio() {
   const [stageWidth, setStageWidth] = useState(520);
   const [milestones, setMilestones] = useState([]);
 
-  // Filter & modals
   const [activeProjectFilter, setActiveProjectFilter] = useState("all");
   const [modalTech, setModalTech] = useState(null);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [copiedToast, setCopiedToast] = useState(false);
 
-  // Customizable profile state
   const [profile, setProfile] = useState({
     name: "Yasin Shalo",
     role: "Full-Stack & AI Engineer",
@@ -279,13 +303,7 @@ function Portfolio() {
       console.log(err);
     }
   };
-  // Contact form state
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    email: "",
-    topic: "Full-Stack Web Application",
-    message: "",
-  });
+
   const [contactSuccess, setContactSuccess] = useState(false);
 
   const stageRef = useRef(null);
@@ -319,8 +337,16 @@ function Portfolio() {
       console.log(err);
     }
   };
+  const GetTechStack = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/getTechStack.php`);
+      const data = await response.json();
+      setTechStack(data);
+    } catch (err) {
+      console.log(err);
+    }
+  };
 
-  // Measure hero stage width responsively so orbit scales smoothly on mobile & desktop
   useEffect(() => {
     const updateWidth = () => {
       if (stageRef.current) {
@@ -332,7 +358,6 @@ function Portfolio() {
     return () => window.removeEventListener("resize", updateWidth);
   }, []);
 
-  // 2.5D Elliptical Orbit Animation Loop using requestAnimationFrame
   useEffect(() => {
     const animate = (timestamp) => {
       if (!lastTimeRef.current) lastTimeRef.current = timestamp;
@@ -360,12 +385,11 @@ function Portfolio() {
     return () => cancelAnimationFrame(animRef.current);
   }, [isOrbitRunning, isOrbitHovered, targetAngleOffset]);
 
-  // Rotate specific tech stack icon to front center (theta = PI / 2)
   const handleSelectTech = (techId) => {
     setSelectedTechId(techId);
-    const index = TECH_STACK_DATA.findIndex((t) => t.id === techId);
+    const index = techStack.findIndex((t) => t.id === techId);
     if (index !== -1) {
-      const total = TECH_STACK_DATA.length;
+      const total = techStack.length;
       const baseAngle = (index / total) * Math.PI * 2;
       let newOffset = Math.PI / 2 - baseAngle;
       const twoPi = Math.PI * 2;
@@ -398,13 +422,23 @@ function Portfolio() {
   const radiusX = isMobileStage ? 138 : 208;
   const radiusY = isMobileStage ? 30 : 44;
   const nodeHalf = isMobileStage ? 23 : 28;
+  const GetPostedProjects = async () => {
+    try {
+      const response = await fetch(`${Base_URL}/GetPostedProject.php`);
+      const data = await response.json();
+      const grouped = groupProjectsById(Array.isArray(data) ? data : []);
+      setProjects(grouped);
+    } catch (err) {
+      console.log(err);
+    }
+  };
   useEffect(() => {
     getMileStone();
-  }, []);
+    GetTechStack();
+    GetPostedProjects();
+  }, [selectedTechId]);
   return (
-    <div
-      className={`portfolio-root ${darkMode ? "theme-dark" : "theme-light"}`}
-    >
+    <div className={`portfolio-root theme-dark`}>
       {/* Ambient Lighting Orbs */}
       <div className="ambient-orb orb-left" />
       <div className="ambient-orb orb-right" />
@@ -415,11 +449,12 @@ function Portfolio() {
           <a href="#top" className="brand-link">
             <div className="brand-avatar">
               <img
-                src={profile.portraitUrl}
+                src={logo}
                 alt={profile.name}
                 onError={(e) => {
                   e.target.style.display = "none";
                 }}
+                style={{ background: "#ffffff" }}
               />
             </div>
             <div>
@@ -436,28 +471,6 @@ function Portfolio() {
             <a href="#experience">Milestones</a>
             <a href="#contact">Contact</a>
           </nav>
-
-          <div className="header-actions">
-            <button
-              type="button"
-              onClick={() => setDarkMode(!darkMode)}
-              className="btn btn-ghost"
-              aria-label="Toggle Dark or Light Mode"
-            >
-              {darkMode ? (
-                <Sun size={16} color="#fbbf24" />
-              ) : (
-                <Moon size={16} color="#4f46e5" />
-              )}
-              <span className="btn-label-desktop">
-                {darkMode ? "Light Mode" : "Dark Mode"}
-              </span>
-            </button>
-
-            <a href="#contact" className="btn btn-primary">
-              Hire Me
-            </a>
-          </div>
         </div>
       </header>
 
@@ -505,7 +518,7 @@ function Portfolio() {
                 </div>
 
                 <div className="pill-list">
-                  {TECH_STACK_DATA.map((tech) => (
+                  {techStack.map((tech) => (
                     <button
                       key={tech.id}
                       type="button"
@@ -513,9 +526,12 @@ function Portfolio() {
                       className={`tech-pill ${tech.id === selectedTechId ? "active" : ""}`}
                     >
                       <span className="tech-pill-icon">
-                        <img src={tech.icon} alt={tech.name} />
+                        <img
+                          src={`${Base_URL}/${tech.icon}`}
+                          alt={tech.techName}
+                        />
                       </span>
-                      <span>{tech.name}</span>
+                      <span>{tech.techName}</span>
                     </button>
                   ))}
                 </div>
@@ -523,101 +539,86 @@ function Portfolio() {
 
               {/* ACTIVE TECH SPOTLIGHT CARD */}
               <div className="glass-card spotlight-card">
-                <div key={selectedTech.id} className="spotlight-animate">
-                  <div className="spotlight-top">
-                    <div className="spotlight-identity">
-                      <div className="spotlight-logo-box">
-                        <img src={selectedTech.icon} alt={selectedTech.name} />
-                      </div>
-                      <div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "0.5rem",
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <span className="badge-tag mono">
-                            Active Spotlight
-                          </span>
-                          <span
-                            className="mono"
+                {techStack.length > 0 && (
+                  <div key={selectedTech.id} className="spotlight-animate">
+                    <div className="spotlight-top">
+                      <div className="spotlight-identity">
+                        <div className="spotlight-logo-box">
+                          <img
+                            src={`${Base_URL}/${selectedTech.icon}`}
+                            alt={selectedTech.techName}
+                          />
+                        </div>
+                        <div>
+                          <div
                             style={{
-                              fontSize: "0.74rem",
-                              color: "var(--text-muted)",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "0.5rem",
+                              flexWrap: "wrap",
                             }}
                           >
-                            {selectedTech.category}
-                          </span>
+                            <span className="badge-tag mono">
+                              Active Spotlight
+                            </span>
+                            <span
+                              className="mono"
+                              style={{
+                                fontSize: "0.74rem",
+                                color: "var(--text-muted)",
+                              }}
+                            >
+                              {selectedTech.category}
+                            </span>
+                          </div>
+                          <h2 className="spotlight-tech-name">
+                            {selectedTech.techName}{" "}
+                            <span className="spotlight-tech-level">
+                              • {selectedTech.techLevel} Proficiency
+                            </span>
+                          </h2>
                         </div>
-                        <h2 className="spotlight-tech-name">
-                          {selectedTech.name}{" "}
-                          <span className="spotlight-tech-level">
-                            • {selectedTech.level} Proficiency
-                          </span>
-                        </h2>
                       </div>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleFilterProjects(selectedTech.name)}
-                      className="btn btn-ghost"
-                    >
-                      <span>Filter Grid</span>
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
-
-                  <div className="spotlight-body">
-                    <div className="spotlight-meta-row">
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: "0.74rem",
-                          color: "var(--accent-emerald)",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "0.35rem",
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        <ShieldCheck size={15} />
-                        Featured Project Built with {selectedTech.name}
-                      </span>
-                      <span className="metrics-pill mono">
-                        {selectedTech.project.metrics}
-                      </span>
-                    </div>
-
-                    <h3 className="spotlight-project-title">
-                      {selectedTech.project.title}
-                    </h3>
-                    <p className="spotlight-project-desc">
-                      {selectedTech.project.summary}
-                    </p>
-
-                    <div className="spotlight-footer">
-                      <div className="tag-group">
-                        {selectedTech.project.tags.map((tag, i) => (
-                          <span key={i} className="code-tag mono">
-                            {tag}
-                          </span>
-                        ))}
+                    <div className="spotlight-body">
+                      <div className="spotlight-meta-row">
+                        <span
+                          className="mono"
+                          style={{
+                            fontSize: "0.74rem",
+                            color: "var(--accent-emerald)",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "0.35rem",
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          <ShieldCheck size={15} />
+                          Description About My {selectedTech.techName} Skill
+                        </span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => setModalTech(selectedTech)}
-                        className="btn btn-primary"
-                      >
-                        <span>Inspect Architecture</span>
-                        <Expand size={14} />
-                      </button>
+                      <h3 className="spotlight-project-title">
+                        {selectedTech.techName}
+                      </h3>
+                      <p className="spotlight-project-desc">
+                        {selectedTech.descriptions}
+                      </p>
+
+                      <div className="spotlight-footer">
+                        <button
+                          type="button"
+                          onClick={() => setModalTech(selectedTech)}
+                          className="btn btn-primary"
+                        >
+                          <span>View Projects</span>
+                          <Expand size={14} />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -690,9 +691,8 @@ function Portfolio() {
 
                 <div className="portrait-glow" />
 
-                {/* Orbiting Tech Stack Nodes */}
                 <div className="orbit-layer">
-                  {TECH_STACK_DATA.map((tech, index) => {
+                  {techStack.map((tech, index) => {
                     const total = TECH_STACK_DATA.length;
                     const baseAngle = (index / total) * Math.PI * 2;
                     const theta = baseAngle + orbitAngleOffset;
@@ -721,14 +721,13 @@ function Portfolio() {
                         }}
                         className={`orbit-node ${isSelected ? "selected" : ""}`}
                       >
-                        <img src={tech.icon} alt={tech.name} />
-                        <span className="orbit-label">{tech.name}</span>
+                        <img src={`${Base_URL}/${tech.icon}`} alt={tech.name} />
+                        <span className="orbit-label">{tech.techName}</span>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* Developer Portrait */}
                 <div className="portrait-frame">
                   <img
                     src={developer}
@@ -744,7 +743,6 @@ function Portfolio() {
           </div>
         </section>
 
-        {/* PROJECTS GRID SECTION */}
         <section id="projects-section" className="section-block">
           <div className="container">
             <div className="section-header-row">
@@ -752,13 +750,10 @@ function Portfolio() {
                 <span className="section-eyebrow mono">
                   Production Engineering
                 </span>
-                <h2 className="section-title">
-                  Featured Projects by Tech Stack
-                </h2>
+                <h2 className="section-title">Some Of Project I Worked On</h2>
                 <p className="section-subtitle">
-                  Every technology in my halo powers real-world applications.
-                  Filter by stack or click any project to inspect its system
-                  architecture and metrics.
+                  You Can view more of my project by clicking the{" "}
+                  <a href="#all">View All Project</a>.
                 </p>
               </div>
 
@@ -774,8 +769,9 @@ function Portfolio() {
                   type="button"
                   onClick={() => navigate("/projects")}
                   className={`btn ${activeProjectFilter === "all" ? "btn-primary" : "btn-ghost"}`}
+                  id="all"
                 >
-                  All Projects (9)
+                  View All Projects
                 </button>
                 {activeProjectFilter !== "all" && (
                   <div
@@ -813,103 +809,371 @@ function Portfolio() {
               </div>
             </div>
 
-            <div className="projects-grid">
-              {filteredProjects.map((tech) => (
-                <article
-                  key={tech.id}
-                  className={`glass-card glass-card-interactive project-card ${
-                    tech.id === selectedTechId ? "highlighted" : ""
-                  }`}
-                >
-                  <div>
-                    <div className="project-card-top">
-                      <div className="project-tech-info">
-                        <div className="project-icon-box">
-                          <img src={tech.icon} alt={tech.name} />
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "clamp(1.75rem, 5vw, 3.75rem)",
+                paddingInline: "clamp(0.75rem, 2.5vw, 1.5rem)",
+              }}
+            >
+              {projects.map((project, idx) => {
+                const isReversed = idx % 2 === 1;
+                const accents = ["#38bdf8", "#10b981", "#818cf8"];
+                const glows = [
+                  "rgba(56, 189, 248, 0.22)",
+                  "rgba(16, 185, 129, 0.2)",
+                  "rgba(129, 140, 248, 0.24)",
+                ];
+                const accent = accents[idx % accents.length];
+                const glow = glows[idx % glows.length];
+                const num = String(idx + 1).padStart(2, "0");
+
+                const rawPreview = project.image || project.metrics || "";
+                const imageSrc = rawPreview
+                  ? `${Base_URL}/${String(rawPreview).replace(/^\/+/, "")}`
+                  : null;
+
+                const iconSrc = project.icon
+                  ? `${Base_URL}/${String(project.icon).replace(/^\/+/, "")}`
+                  : null;
+
+                const tags = Array.isArray(project.tags) ? project.tags : [];
+
+                return (
+                  <article
+                    key={project.id}
+                    data-project-id={project.id}
+                    style={{
+                      position: "relative",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      flexDirection: isReversed ? "row-reverse" : "row",
+                      gap: "clamp(1.25rem, 3.5vw, 2.75rem)",
+                      alignItems: "center",
+                      padding: "clamp(1.15rem, 3vw, 2.5rem)",
+                      borderRadius: "clamp(16px, 2.5vw, 24px)",
+                      overflow: "hidden",
+                      background:
+                        "linear-gradient(145deg, rgba(15, 23, 42, 0.82), rgba(30, 41, 59, 0.48))",
+                      border: "1px solid rgba(148, 163, 184, 0.16)",
+                      backdropFilter: "blur(18px)",
+                      WebkitBackdropFilter: "blur(18px)",
+                      boxShadow:
+                        "0 24px 55px -24px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06)",
+                    }}
+                  >
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        position: "absolute",
+                        width: "clamp(180px, 30vw, 280px)",
+                        height: "clamp(180px, 30vw, 280px)",
+                        top: "-110px",
+                        right: isReversed ? "auto" : "-90px",
+                        left: isReversed ? "-90px" : "auto",
+                        borderRadius: "50%",
+                        background: glow,
+                        filter: "blur(75px)",
+                        pointerEvents: "none",
+                        zIndex: 0,
+                      }}
+                    />
+
+                    {/* Text Section */}
+                    <div
+                      style={{
+                        position: "relative",
+                        zIndex: 1,
+                        flex: "1 1 320px",
+                        minWidth: 0,
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "0.55rem",
+                          background: "rgba(15, 23, 42, 0.65)",
+                          border: `1px solid ${accent}66`,
+                          padding: "0.32rem 0.75rem",
+                          borderRadius: "999px",
+                          marginBottom: "1rem",
+                          maxWidth: "100%",
+                        }}
+                      >
+                        {iconSrc && (
+                          <img
+                            src={iconSrc}
+                            alt={project.techName || project.title}
+                            style={{
+                              width: "16px",
+                              height: "16px",
+                              objectFit: "contain",
+                              display: "block",
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <span
+                          className="mono"
+                          style={{
+                            fontSize: "clamp(0.65rem, 1.5vw, 0.72rem)",
+                            letterSpacing: "0.08em",
+                            textTransform: "uppercase",
+                            color: accent,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {num} • {project.techName || "Stack"}
+                          {project.category ? ` • ${project.category}` : ""}
+                        </span>
+                      </div>
+
+                      <h3
+                        style={{
+                          margin: "0 0 0.75rem",
+                          fontSize: "clamp(1.25rem, 2.5vw, 1.85rem)",
+                          fontWeight: 700,
+                          lineHeight: 1.2,
+                          color: "#f8fafc",
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {project.title}
+                      </h3>
+
+                      <p
+                        style={{
+                          margin: "0 0 1.25rem",
+                          fontSize: "clamp(0.88rem, 1.8vw, 0.94rem)",
+                          lineHeight: 1.6,
+                          color: "#cbd5e1",
+                        }}
+                      >
+                        {project.summery}
+                      </p>
+
+                      {tags.length > 0 && (
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "0.45rem",
+                            marginBottom: "1.5rem",
+                          }}
+                        >
+                          {tags.map((tag, tagIdx) => (
+                            <span
+                              key={`${project.id}-${tag}-${tagIdx}`}
+                              className="mono"
+                              style={{
+                                fontSize: "0.72rem",
+                                padding: "0.3rem 0.65rem",
+                                borderRadius: "8px",
+                                color: "#e2e8f0",
+                                background: "rgba(15, 23, 42, 0.55)",
+                                border: "1px solid rgba(148, 163, 184, 0.22)",
+                              }}
+                            >
+                              {tag}
+                            </span>
+                          ))}
                         </div>
-                        <div>
+                      )}
+
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          gap: "0.7rem",
+                        }}
+                      >
+                        {project.liveUrl ? (
+                          <a
+                            href={project.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "0.45rem",
+                              padding: "0.62rem 1.1rem",
+                              borderRadius: "10px",
+                              fontSize: "0.85rem",
+                              fontWeight: 600,
+                              textDecoration: "none",
+                              background: accent,
+                              color: "#020617",
+                            }}
+                          >
+                            Live Demo
+                            <ExternalLink size={15} />
+                          </a>
+                        ) : (
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "0.45rem",
+                              padding: "0.62rem 1.1rem",
+                              borderRadius: "10px",
+                              fontSize: "0.85rem",
+                              fontWeight: 600,
+                              background: accent,
+                              color: "#020617",
+                            }}
+                          >
+                            {project.techName || "View Build"}
+                            <Layers size={15} />
+                          </span>
+                        )}
+
+                        {project.repoUrl && (
+                          <a
+                            href={project.repoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "0.45rem",
+                              padding: "0.62rem 1.1rem",
+                              borderRadius: "10px",
+                              fontSize: "0.85rem",
+                              fontWeight: 600,
+                              textDecoration: "none",
+                              background: "rgba(255, 255, 255, 0.05)",
+                              color: "#e2e8f0",
+                              border: "1px solid rgba(148, 163, 184, 0.25)",
+                            }}
+                          >
+                            Source Code
+                            <Code2 size={15} />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Browser Preview Section */}
+                    <div
+                      style={{
+                        position: "relative",
+                        zIndex: 1,
+                        flex: "1.05 1 320px",
+                        minWidth: 0,
+                        width: "100%",
+                      }}
+                    >
+                      <div
+                        style={{
+                          borderRadius: "clamp(12px, 2vw, 16px)",
+                          overflow: "hidden",
+                          border: "1px solid rgba(148, 163, 184, 0.2)",
+                          background: "#020617",
+                          boxShadow: "0 18px 42px -18px rgba(0, 0, 0, 0.8)",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "0.4rem",
+                            padding: "0.55rem 0.8rem",
+                            background: "rgba(15, 23, 42, 0.92)",
+                            borderBottom: "1px solid rgba(148, 163, 184, 0.14)",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "8px",
+                              height: "8px",
+                              borderRadius: "50%",
+                              background: "#f87171",
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span
+                            style={{
+                              width: "8px",
+                              height: "8px",
+                              borderRadius: "50%",
+                              background: "#fbbf24",
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span
+                            style={{
+                              width: "8px",
+                              height: "8px",
+                              borderRadius: "50%",
+                              background: "#4ade80",
+                              flexShrink: 0,
+                            }}
+                          />
                           <span
                             className="mono"
                             style={{
-                              fontSize: "0.7rem",
-                              color: "var(--accent-cyan)",
-                              textTransform: "uppercase",
-                              display: "block",
+                              marginLeft: "0.45rem",
+                              fontSize: "0.68rem",
+                              color: "#64748b",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
                             }}
                           >
-                            {tech.name} Focus
-                          </span>
-                          <span
-                            style={{
-                              fontSize: "0.76rem",
-                              color: "var(--text-muted)",
-                            }}
-                          >
-                            {tech.category}
+                            project/#{project.id}
                           </span>
                         </div>
+
+                        <div
+                          style={{
+                            aspectRatio: "16 / 10",
+                            background: "#020617",
+                          }}
+                        >
+                          {imageSrc ? (
+                            <img
+                              src={imageSrc}
+                              alt={`${project.title} preview`}
+                              loading="lazy"
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "cover",
+                                display: "block",
+                              }}
+                            />
+                          ) : (
+                            <div
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: "0.5rem",
+                                color: "#64748b",
+                                fontSize: "0.82rem",
+                              }}
+                            >
+                              <Zap size={28} />
+                              <span>Preview coming soon</span>
+                            </div>
+                          )}
+                        </div>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => handleSelectTech(tech.id)}
-                        title="Spotlight in Hero Halo"
-                        className="btn btn-ghost"
-                        style={{ padding: "0.45rem" }}
-                      >
-                        <MailDotIcon size={15} />
-                      </button>
                     </div>
-
-                    <h3 className="project-title">{tech.project.title}</h3>
-                    <p className="project-desc">{tech.project.summary}</p>
-                  </div>
-
-                  <div className="project-bottom">
-                    <div className="project-metrics mono">
-                      <Zap size={14} />
-                      <span>{tech.project.metrics}</span>
-                    </div>
-
-                    <div className="tag-group">
-                      {tech.project.tags.map((tag, idx) => (
-                        <span key={idx} className="code-tag mono">
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    <div className="project-actions">
-                      <button
-                        type="button"
-                        onClick={() => setModalTech(tech)}
-                        className="link-action"
-                      >
-                        <span>View Architecture &amp; Specs</span>
-                        <ArrowUpRight size={14} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          handleSelectTech(tech.id);
-                          const topEl = document.getElementById("top");
-                          if (topEl)
-                            topEl.scrollIntoView({ behavior: "smooth" });
-                        }}
-                        className="link-muted mono"
-                      >
-                        Orbit Focus ↑
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* ABOUT & PHILOSOPHY SECTION */}
         <section id="about" className="section-block">
           <div className="container about-grid">
             <div className="glass-card about-summary-card">
@@ -1102,7 +1366,7 @@ function Portfolio() {
             </div>
 
             <div className="skills-grid">
-              {TECH_STACK_DATA.map((tech) => (
+              {techStack.map((tech) => (
                 <div
                   key={tech.id}
                   onClick={() => {
@@ -1113,12 +1377,12 @@ function Portfolio() {
                   className="glass-card glass-card-interactive skill-card"
                 >
                   <div className="skill-logo">
-                    <img src={tech.icon} alt={tech.name} />
+                    <img src={`${Base_URL}/${tech.icon}`} alt={tech.techName} />
                   </div>
                   <div className="skill-details">
                     <div className="skill-top-row">
                       <h3 style={{ fontSize: "1rem", fontWeight: 700 }}>
-                        {tech.name}
+                        {tech.techName}
                       </h3>
                       <span
                         className="mono"
@@ -1128,15 +1392,15 @@ function Portfolio() {
                           fontWeight: 600,
                         }}
                       >
-                        {tech.level}
+                        {tech.techLevel}
                       </span>
                     </div>
-                    <p className="skill-tagline">{tech.tagline}</p>
+                    <p className="skill-tagline">{tech.descriptions}</p>
                     <div className="progress-track">
                       <div
                         className="progress-fill"
                         style={{
-                          width: tech.level,
+                          width: `${tech.techLevel}%`,
                           backgroundColor: tech.accentColor,
                         }}
                       />
@@ -1539,23 +1803,6 @@ function Portfolio() {
           </div>
         </div>
       )}
-      <button
-        style={{
-          backgroundColor: "var(--accent-emerald)",
-          color: "white",
-          border: "none",
-          padding: "0.5rem 1rem",
-          borderRadius: "0.25rem",
-          position: "fixed",
-          bottom: "1rem",
-          right: "1rem",
-          cursor: "pointer",
-          zIndex: 1000,
-        }}
-        onClick={() => GetProject()}
-      >
-        Click Me
-      </button>
     </div>
   );
 }

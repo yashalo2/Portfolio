@@ -8,9 +8,14 @@ require_once './Headers.php';
                                         p.id,
                                         p.title,
                                         p.summery,
-                                        t.techName
+                                        ta.techName,
+                                        ta.icon,
+                                        ta.catagory,
+                                        t.tag,
+                                        p.metrics
                                         from project p 
-                                        join techStack t on p.techId=t.id");
+                                        join techStack ta on p.techId=ta.id
+                                        left join tags t on p.id=t.projectId");
         $stmt->execute();
         $result = $stmt->get_result();
         $data = [];

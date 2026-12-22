@@ -9,7 +9,8 @@ require_once './Headers.php';
                                         p.title,
                                         p.summery,
                                         t.techName,
-                                        p.metrics
+                                        p.metrics,
+                                        p.image
                                         from project p 
                                         join techStack t on p.techId=t.id");
         $stmt->execute();
